@@ -8,7 +8,7 @@ function Login() {
     const handleLogin = async (e) => {
         e.preventDefault();
         try {
-            const response = await axios.post("http://localhost:3002/auth/login", {
+            const response = await axios.post("/auth/login", {
                 email,
                 password
             });

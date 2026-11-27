@@ -6,7 +6,7 @@ const Positions = () => {
     const [allPositions, setallPositions] = useState([]);
 
     useEffect(()=> {
-        axios.get("http://localhost:3002/allPositions").then((res)=>{
+        axios.get("/allPositions").then((res)=>{
             setallPositions(res.data);
         });
     }, []);
