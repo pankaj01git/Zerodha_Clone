@@ -1,23 +1,33 @@
 const router = require("express").Router();
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const {UserSchema, UserModel} = require("../model/UserModel");
-require('dotenv').config();
+const {UserModel} = require("../model/UserModel");
+require('dotenv').config({path: require("path").join(__dirname, "../.env")});
 
-const JWT_SECRET = process.env.JWT_SECRET || "jwt_secret_key";
+const JWT_SECRET = process.env.JWT_SECRET;
+if(!JWT_SECRET) {
+    throw new Error("JWT_SECRET is missing in environment variables");
+}
+function singToken(userId) {
+    return jwt.sing({userId}, JWT_SECRET, {expiresIn: "1d"});
+}
 
 // Signup route
 router.post("/signup", async(req, res) => {
     try{
         const {email, password} = req.body;
-        const existingUser = await UserSchema.findOne({email});
+        const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase(): "";
+        if(!normalizedEmail || typeof password !== "string" || password.length < 8) {
+            return res.status(400).json({message: "Valid email and password (min 8 chars) required"});
+        }
+        const existingUser = await UserModel.findOne({email: normalizedEmail});
         if(existingUser) {
             return res.status(400).json({message: "User already exists"});
         }
 
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
-        const newUser = new UserSchema({email, password: hashedPassword});
+        const newUser = new UserModel({email, password: hashedPassword});
         await newUser.save();
         res.status(201).json({message: "User registered successfully"});
     } catch (error) {
@@ -30,9 +40,13 @@ router.post("/signup", async(req, res) => {
 router.post("/login", async(req, res) => {
     try{
         const {email, password} = req.body;
-        const user = await UserModel.findOne({email});
+        const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase(): "";
+        if(!normalizedEmail || typeof password !== "string" || password.length < 8) {
+            return res.status(400).json({message: "Valid email and password (min 8 chars) required"});
+        }
+        const user = await UserModel.findOne({email: normalizedEmail});
         if(!user){
-            return res.status(400).json({message: "invalid email or password"});
+            return res.status(401).json({message: "invalid email or password"});
         }
 
         const isMatch = await bcrypt.compare(password, user.password);

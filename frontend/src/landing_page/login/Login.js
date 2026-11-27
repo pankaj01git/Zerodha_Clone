@@ -12,9 +12,8 @@ function Login() {
                 email,
                 password
             });
-            alert(response.data.message);
             localStorage.setItem("token", response.data.token);
-            window.location.href = "http://localhost:3001"; // Redirect to home page after successful login
+            window.location.href = "/dashboard"; // Redirect to your personal dashboard
         } catch (err) {
             console.error("Login Error:", err);
             alert(err.response?.data?.message || "Login failed");
